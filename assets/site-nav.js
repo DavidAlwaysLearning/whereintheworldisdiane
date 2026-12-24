@@ -73,6 +73,120 @@
       }
     } catch (err) {}
   }, true);
+
+  /* Spotify, Apple Music, and Amazon Music taps. Capture phase, click and middle-click
+     (auxclick, button 1). Never calls preventDefault, so the store still opens.
+     Event names: spotify-<slug>, apple-<slug>, amazon-<slug>. Referrer is this page's path,
+     matching score-download counts. YouTube channel taps and PDF downloads stay on their
+     own handlers and are not counted here. */
+  function kebabSlug(value) {
+    return String(value || "")
+      .toLowerCase()
+      .replace(/['’]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function cleanStoreLabel(value) {
+    var text = String(value || "").replace(/\s+/g, " ").trim();
+    text = text.replace(/^listen\s+(to|on)\s+/i, "");
+    text = text.replace(/\s+on\s+(spotify|apple music|amazon music)$/i, "");
+    if (/^(spotify|apple music|amazon music|apple|amazon)$/i.test(text)) return "";
+    return text;
+  }
+
+  function trackNameInList(a) {
+    var li = a.closest ? a.closest("li") : null;
+    if (!li) return "";
+    var list = li.parentNode;
+    var named = li.querySelector(".track-name");
+    var inTrackList = !!(named ||
+      (list && list.classList && (list.classList.contains("tracks") || list.classList.contains("track-list"))));
+    if (!inTrackList) return "";
+    var source = named || li.querySelector("h3, .title, .t");
+    if (!source) return "";
+    var clone = source.cloneNode(true);
+    var extras = clone.querySelectorAll(".track-links, .listen, a");
+    for (var i = 0; i < extras.length; i++) {
+      if (extras[i].parentNode) extras[i].parentNode.removeChild(extras[i]);
+    }
+    return String(clone.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function albumName() {
+    var heading = document.querySelector("h1");
+    var text = heading ? String(heading.textContent || "").replace(/\s+/g, " ").trim() : "";
+    if (text) return text;
+    var title = String(document.title || "").split("|")[0].replace(/\s+/g, " ").trim();
+    return title;
+  }
+
+  function applePathSlug(url) {
+    var parts = url.pathname.split("/").filter(Boolean);
+    /* /us/album/where-in-the-world-is-diane/505482468 or /us/artist/david-rivera/1325691064 */
+    if (parts.length >= 3 && (parts[1] === "album" || parts[1] === "artist" || parts[1] === "song")) {
+      return parts[2];
+    }
+    return "";
+  }
+
+  function storeSlug(a, url, host) {
+    var fromTrack = trackNameInList(a);
+    if (fromTrack) return kebabSlug(fromTrack);
+
+    var fromAria = cleanStoreLabel(a.getAttribute("aria-label"));
+    if (fromAria) return kebabSlug(fromAria);
+
+    var path = url.pathname.toLowerCase();
+    var isArtist = /\/artists?\//.test(path);
+    if (isArtist) return "artist";
+
+    var fromText = cleanStoreLabel(a.textContent);
+    if (!fromText) {
+      var img = a.querySelector("img[alt]");
+      if (img) fromText = cleanStoreLabel(img.getAttribute("alt"));
+    }
+    if (fromText) return kebabSlug(fromText);
+
+    if (host === "music.apple.com") {
+      var appleSlug = applePathSlug(url);
+      if (appleSlug && appleSlug !== "artist") return kebabSlug(appleSlug);
+    }
+
+    var album = albumName();
+    if (album) return kebabSlug(album);
+    return "artist";
+  }
+
+  function countStoreTap(event) {
+    if (event.type === "click" && event.button !== 0) return;
+    if (event.type === "auxclick" && event.button !== 1) return;
+    var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+    if (!a) return;
+    var url;
+    try { url = new URL(a.getAttribute("href"), location.href); } catch (err) { return; }
+    var host = url.hostname.toLowerCase();
+    var prefix = host === "open.spotify.com" ? "spotify" :
+      host === "music.apple.com" ? "apple" :
+      host === "music.amazon.com" ? "amazon" : "";
+    if (!prefix) return;
+    var slug = storeSlug(a, url, host);
+    if (!slug) return;
+    var name = prefix + "-" + slug;
+    try {
+      if (window.goatcounter && typeof window.goatcounter.count === "function") {
+        window.goatcounter.count({
+          path: name,
+          title: name,
+          referrer: window.location.pathname,
+          event: true
+        });
+      }
+    } catch (err) {}
+  }
+
+  document.addEventListener("click", countStoreTap, true);
+  document.addEventListener("auxclick", countStoreTap, true);
 })();
 
 /* Site menu. Same destinations on every page: About, Scores, Subscribe, then the eight albums.
