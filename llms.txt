@@ -45,3 +45,13 @@ These are the places named with the album. Each link is that recording.
 - [About David Rivera](https://lackadaisicalperfection.com/about/)
 - [Newest album: Lackadaisical Perfection](https://lackadaisicalperfection.com/)
 - [Newsletter](https://lackadaisicalperfection.com/subscribe/)
+- [All eight albums by David Rivera, machine-readable](https://lackadaisicalperfection.com/catalog.json)
+
+## Other albums
+- [Lackadaisical Perfection](https://lackadaisicalperfection.com/)
+- [Piano Reveries and Phantasies](https://pianoreveries.com/)
+- [Piano In Colors](https://pianoincolors.com/)
+- [Clean Calm Piano](https://cleancalmpiano.com/)
+- [Melodic Subtlety](https://melodicsubtlety.com/)
+- [Tantalizing Proof](https://tantalizingproof.com/)
+- [Smitten with the Muses](https://smittenwiththemuses.com/)
